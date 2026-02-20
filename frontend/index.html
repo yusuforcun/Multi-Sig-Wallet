@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-Sig Wallet</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #eee;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: rgba(255,255,255,0.05);
+            border-radius: 16px;
+            padding: 28px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 24px;
+            font-size: 1.8em;
+            color: #e94560;
+        }
+        .section {
+            margin-bottom: 24px;
+            padding: 18px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 12px;
+            border-left: 4px solid #e94560;
+        }
+        .section h2 {
+            color: #e94560;
+            margin-bottom: 12px;
+            font-size: 1.2em;
+        }
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        .info-item {
+            background: rgba(0,0,0,0.3);
+            padding: 12px;
+            border-radius: 8px;
+        }
+        .info-item label {
+            display: block;
+            color: #aaa;
+            font-size: 0.85em;
+            margin-bottom: 4px;
+        }
+        .info-item .value {
+            color: #fff;
+            font-family: 'Courier New', monospace;
+            word-break: break-all;
+            font-size: 0.9em;
+        }
+        input, button {
+            width: 100%;
+            padding: 10px 14px;
+            margin: 6px 0;
+            border-radius: 8px;
+            font-size: 1em;
+            border: 1px solid rgba(255,255,255,0.2);
+            background: rgba(255,255,255,0.08);
+            color: #fff;
+        }
+        input::placeholder { color: #888; }
+        input:focus {
+            outline: none;
+            border-color: #e94560;
+        }
+        button {
+            background: linear-gradient(135deg, #e94560 0%, #c73e54 100%);
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            color: #fff;
+        }
+        button:hover { opacity: 0.9; }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+        button.small {
+            padding: 6px 12px;
+            margin: 4px 4px 4px 0;
+            width: auto;
+            font-size: 0.9em;
+        }
+        .proposal-item {
+            background: rgba(0,0,0,0.3);
+            padding: 14px;
+            margin: 10px 0;
+            border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .proposal-item.executed {
+            border-color: #4caf50;
+            background: rgba(76, 175, 80, 0.15);
+        }
+        .proposal-item.executable {
+            border-color: #ff9800;
+            background: rgba(255, 152, 0, 0.15);
+        }
+        .status-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.75em;
+            font-weight: bold;
+            margin-left: 8px;
+        }
+        .status-pending { background: #ff9800; color: #000; }
+        .status-executed { background: #4caf50; color: #fff; }
+        .alert {
+            padding: 12px;
+            margin: 10px 0;
+            border-radius: 8px;
+            font-size: 0.95em;
+        }
+        .alert-success { background: rgba(76, 175, 80, 0.3); color: #a5d6a7; border: 1px solid #4caf50; }
+        .alert-error { background: rgba(244, 67, 54, 0.3); color: #ef9a9a; border: 1px solid #f44336; }
+        .alert-info { background: rgba(33, 150, 243, 0.3); color: #90caf9; border: 1px solid #2196f3; }
+        .proposal-actions { margin-top: 10px; }
+        #proposalsList:empty::after { content: 'Henüz proposal yok.'; color: #888; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔐 Multi-Sig Wallet</h1>
+
+        <div class="section">
+            <h2>📋 Contract Bilgileri</h2>
+            <div class="info-grid">
+                <div class="info-item">
+                    <label>Contract Address</label>
+                    <div class="value" id="contractAddress">Yükleniyor...</div>
+                </div>
+                <div class="info-item">
+                    <label>Bakiye (ETH)</label>
+                    <div class="value" id="contractBalance">-</div>
+                </div>
+                <div class="info-item">
+                    <label>Owners</label>
+                    <div class="value" id="owners">-</div>
+                </div>
+                <div class="info-item">
+                    <label>Min. Onay</label>
+                    <div class="value" id="minApprovals">-</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>➕ Yeni Proposal Oluştur</h2>
+            <input type="text" id="recipientAddress" placeholder="Alıcı adresi (0x...)" />
+            <input type="text" id="proposalAmount" placeholder="Miktar (ETH)" />
+            <button onclick="createProposal()">Proposal Oluştur</button>
+            <div id="createProposalAlert"></div>
+        </div>
+
+        <div class="section">
+            <h2>📝 Proposal'lar</h2>
+            <button onclick="loadProposals(); loadBalance();" class="small">🔄 Yenile</button>
+            <div id="proposalsList"></div>
+        </div>
+
+        <div class="section">
+            <h2>✅ Proposal Onayla</h2>
+            <input type="number" id="confirmProposalId" placeholder="Proposal ID" min="1" />
+            <label style="color:#aaa;font-size:0.9em;">Owner (0, 1 veya 2)</label>
+            <input type="number" id="confirmOwnerIndex" placeholder="0" min="0" max="2" value="0" />
+            <button onclick="confirmProposal()">Onayla</button>
+            <div id="confirmAlert"></div>
+        </div>
+
+        <div class="section">
+            <h2>⚡ Proposal Execute Et</h2>
+            <input type="number" id="executeProposalId" placeholder="Proposal ID" min="1" />
+            <button onclick="executeProposal()">Execute Et</button>
+            <div id="executeAlert"></div>
+        </div>
+    </div>
+    <script src="app.js"></script>
+</body>
+</html>

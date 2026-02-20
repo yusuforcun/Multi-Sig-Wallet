@@ -1,0 +1,28 @@
+{
+  "name": "proje-3-multi-sig-wallet",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "hardhat test",
+    "app": "hardhat run scripts/start-app.ts --network hardhat",
+    "deploy": "hardhat run scripts/deploy.ts --network hardhat"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "devDependencies": {
+    "@nomicfoundation/hardhat-ignition": "^3.0.7",
+    "@nomicfoundation/hardhat-toolbox-viem": "^5.0.2",
+    "@types/express": "^5.0.6",
+    "@types/node": "^22.19.11",
+    "forge-std": "github:foundry-rs/forge-std#v1.9.4",
+    "hardhat": "^3.1.9",
+    "typescript": "~5.8.0",
+    "viem": "^2.46.2"
+  },
+  "dependencies": {
+    "express": "^5.2.1"
+  }
+}
